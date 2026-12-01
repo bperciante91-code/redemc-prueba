@@ -11,6 +11,18 @@ if ($pagina < 1) {
 // Texto de búsqueda (opcional), sin espacios sobrantes
 $q = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
 
+// Orden: solo tres valores permitidos; cualquier otro cae en fecha
+$ordenesPermitidos = [
+    'fecha'       => 'ORDER BY id DESC',
+    'nombre_asc'  => 'ORDER BY nombre ASC, id DESC',
+    'nombre_desc' => 'ORDER BY nombre DESC, id DESC',
+];
+$orden = isset($_GET['orden']) && is_string($_GET['orden']) ? $_GET['orden'] : 'fecha';
+if (!isset($ordenesPermitidos[$orden])) {
+    $orden = 'fecha';
+}
+$orderBy = $ordenesPermitidos[$orden];
+
 // Datos de conexión: en Railway vienen de variables de entorno;
 // si no existen (en Laragon), se usan los valores locales
 $host    = getenv('MYSQLHOST') ?: '127.0.0.1';
@@ -51,11 +63,11 @@ try {
     }
     $desplazamiento = ($pagina - 1) * $porPagina;
 
-    // 8 registros de la página pedida, el último guardado primero
+    // 8 registros de la página pedida, en el orden elegido
     $stmt = $pdo->prepare(
         "SELECT id, nombre, email, telefono, fecha_insercion FROM personas
          $where
-         ORDER BY id DESC LIMIT :limite OFFSET :desplazamiento"
+         $orderBy LIMIT :limite OFFSET :desplazamiento"
     );
     foreach ($parametros as $marcador => $valor) {
         $stmt->bindValue($marcador, $valor, PDO::PARAM_STR);
@@ -70,7 +82,8 @@ try {
         'registros' => $registros,
         'pagina' => $pagina,
         'totalPaginas' => $totalPaginas,
-        'q' => $q
+        'q' => $q,
+        'orden' => $orden
     ]);
 
 } catch (PDOException $e) {
