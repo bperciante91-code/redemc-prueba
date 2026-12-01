@@ -1,0 +1,55 @@
+<?php
+header('Content-Type: application/json; charset=utf-8');
+
+// Página pedida: se convierte a entero y nunca baja de 1
+$porPagina = 8;
+$pagina = (int) ($_GET['pagina'] ?? 1);
+if ($pagina < 1) {
+    $pagina = 1;
+}
+
+// Datos de conexión: en Railway vienen de variables de entorno;
+// si no existen (en Laragon), se usan los valores locales
+$host    = getenv('MYSQLHOST') ?: '127.0.0.1';
+$puerto  = getenv('MYSQLPORT') ?: '3306';
+$base    = getenv('MYSQLDATABASE') ?: 'redemc_prueba';
+$usuario = getenv('MYSQLUSER') ?: 'root';
+$clave   = getenv('MYSQLPASSWORD') ?: '';
+
+try {
+    $pdo = new PDO(
+        "mysql:host=$host;port=$puerto;dbname=$base;charset=utf8mb4",
+        $usuario,
+        $clave,
+        [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+    );
+
+    // Total de páginas (al menos 1, aunque no haya registros)
+    $total = (int) $pdo->query('SELECT COUNT(*) FROM personas')->fetchColumn();
+    $totalPaginas = max(1, (int) ceil($total / $porPagina));
+    if ($pagina > $totalPaginas) {
+        $pagina = $totalPaginas;
+    }
+    $desplazamiento = ($pagina - 1) * $porPagina;
+
+    // 8 registros de la página pedida, el último guardado primero
+    $stmt = $pdo->prepare(
+        'SELECT id, nombre, email, telefono, fecha_insercion FROM personas
+         ORDER BY id DESC LIMIT :limite OFFSET :desplazamiento'
+    );
+    $stmt->bindValue(':limite', $porPagina, PDO::PARAM_INT);
+    $stmt->bindValue(':desplazamiento', $desplazamiento, PDO::PARAM_INT);
+    $stmt->execute();
+    $registros = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    echo json_encode([
+        'ok' => true,
+        'registros' => $registros,
+        'pagina' => $pagina,
+        'totalPaginas' => $totalPaginas
+    ]);
+
+} catch (PDOException $e) {
+    http_response_code(500);
+    echo json_encode(['ok' => false, 'errores' => ['Error al obtener los datos']]);
+}
