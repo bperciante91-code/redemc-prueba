@@ -1,5 +1,6 @@
 const botonAnterior = document.getElementById("anterior");
 const botonSiguiente = document.getElementById("siguiente");
+const indicador = document.getElementById("indicador-pagina");
 let paginaActual = 1;
 
 function ValidarNombre(unNombre) {
@@ -31,11 +32,21 @@ function ValidarTelefono(telefono) {
 
 function mostrarMensajes(lista) {
   errores.textContent = "";
+  if (lista.length === 0) {
+    return;
+  }
+  const alerta = document.createElement("div");
+  alerta.className = "alert alert-danger";
+  alerta.setAttribute("role", "alert");
+  const listaHtml = document.createElement("ul");
+  listaHtml.className = "mb-0";
   lista.forEach(function (mensaje) {
-    const parrafo = document.createElement("p");
-    parrafo.textContent = mensaje;
-    errores.appendChild(parrafo);
+    const item = document.createElement("li");
+    item.textContent = mensaje;
+    listaHtml.appendChild(item);
   });
+  alerta.appendChild(listaHtml);
+  errores.appendChild(alerta);
 }
 
 function mostrarAvisoTabla(cuerpo, texto) {
@@ -58,11 +69,13 @@ async function cargarRegistros(pagina) {
       mostrarAvisoTabla(cuerpo, "No se pudieron cargar los registros");
       botonAnterior.disabled = true;
       botonSiguiente.disabled = true;
+      indicador.textContent = "";
       return;
     }
     paginaActual = datos.pagina;
     botonAnterior.disabled = datos.pagina <= 1;
     botonSiguiente.disabled = datos.pagina >= datos.totalPaginas;
+    indicador.textContent = "Página " + datos.pagina + " de " + datos.totalPaginas;
     cuerpo.textContent = "";
     datos.registros.forEach(function (registro) {
       const fila = document.createElement("div");
@@ -80,6 +93,7 @@ async function cargarRegistros(pagina) {
     mostrarAvisoTabla(cuerpo, "No se pudieron cargar los registros");
     botonAnterior.disabled = true;
     botonSiguiente.disabled = true;
+    indicador.textContent = "";
   }
 }
 
@@ -122,9 +136,12 @@ formulario.addEventListener("submit", async function (evento) {
     const datos = await respuesta.json();
 
     if (datos.ok) {
-      const parrafo = document.createElement("p");
-      parrafo.textContent = "Datos guardados correctamente";
-      errores.appendChild(parrafo);
+      errores.textContent = "";
+      const aviso = document.createElement("div");
+      aviso.className = "alert alert-success";
+      aviso.setAttribute("role", "status");
+      aviso.textContent = "Datos guardados correctamente";
+      errores.appendChild(aviso);
       formulario.reset();
       cargarRegistros(1);
     } else {
