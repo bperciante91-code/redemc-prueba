@@ -2,8 +2,12 @@ const botonAnterior = document.getElementById("anterior");
 const botonSiguiente = document.getElementById("siguiente");
 const indicador = document.getElementById("indicador-pagina");
 const buscador = document.getElementById("buscador");
+const botonFecha = document.getElementById("orden-fecha");
+const botonNombreAsc = document.getElementById("orden-nombre-asc");
+const botonNombreDesc = document.getElementById("orden-nombre-desc");
 let paginaActual = 1;
 let busquedaActual = "";
+let ordenActual = "fecha";
 let temporizadorBusqueda;
 let numeroPedido = 0;
 
@@ -64,14 +68,16 @@ function mostrarAvisoTabla(cuerpo, texto) {
   cuerpo.appendChild(fila);
 }
 
-async function cargarRegistros(pagina, texto = busquedaActual) {
+async function cargarRegistros(pagina, texto = busquedaActual, orden = ordenActual) {
   const cuerpo = document.getElementById("cuerpo-registros");
   busquedaActual = texto;
+  ordenActual = orden;
   // Cada pedido tiene su número; si llega uno viejo, se descarta
   const pedido = ++numeroPedido;
   try {
     const respuesta = await fetch(
-      "listar.php?pagina=" + pagina + "&q=" + encodeURIComponent(texto)
+      "listar.php?pagina=" + pagina + "&q=" + encodeURIComponent(texto) +
+      "&orden=" + encodeURIComponent(orden)
     );
     const datos = await respuesta.json();
     if (pedido !== numeroPedido) {
@@ -88,6 +94,17 @@ async function cargarRegistros(pagina, texto = busquedaActual) {
     botonAnterior.disabled = datos.pagina <= 1;
     botonSiguiente.disabled = datos.pagina >= datos.totalPaginas;
     indicador.textContent = "Página " + datos.pagina + " de " + datos.totalPaginas;
+    ordenActual = datos.orden;
+    [botonFecha, botonNombreAsc, botonNombreDesc].forEach(function (boton) {
+      boton.classList.remove("active");
+    });
+    if (datos.orden === "nombre_asc") {
+      botonNombreAsc.classList.add("active");
+    } else if (datos.orden === "nombre_desc") {
+      botonNombreDesc.classList.add("active");
+    } else {
+      botonFecha.classList.add("active");
+    }
     if (datos.registros.length === 0 && datos.q !== "") {
       mostrarAvisoTabla(cuerpo, "No hay registros que coincidan con la búsqueda");
       return;
@@ -165,7 +182,7 @@ formulario.addEventListener("submit", async function (evento) {
       // Se vacía el buscador para que el registro nuevo se vea arriba
       clearTimeout(temporizadorBusqueda);
       buscador.value = "";
-      cargarRegistros(1, "");
+      cargarRegistros(1, "", "fecha");
     } else {
       mostrarMensajes(datos.errores);
     }
@@ -186,6 +203,19 @@ buscador.addEventListener("input", function () {
   temporizadorBusqueda = setTimeout(function () {
     cargarRegistros(1, buscador.value.trim());
   }, 300);
+});
+
+botonFecha.addEventListener("click", function () {
+  clearTimeout(temporizadorBusqueda);
+  cargarRegistros(1, buscador.value.trim(), "fecha");
+});
+botonNombreAsc.addEventListener("click", function () {
+  clearTimeout(temporizadorBusqueda);
+  cargarRegistros(1, buscador.value.trim(), "nombre_asc");
+});
+botonNombreDesc.addEventListener("click", function () {
+  clearTimeout(temporizadorBusqueda);
+  cargarRegistros(1, buscador.value.trim(), "nombre_desc");
 });
 
 cargarRegistros(1);

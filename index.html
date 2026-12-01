@@ -41,7 +41,14 @@
             <label for="buscador" class="form-label">Buscar por nombre o correo</label>
             <input type="text" id="buscador" class="form-control border-secondary" placeholder="Ej: ana o gmail">
         </div>
-        <h2>Últimos registros</h2>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+            <h2 class="h4 mb-0">Últimos registros</h2>
+            <div class="btn-group btn-group-sm" role="group" aria-label="Ordenar registros">
+                <button type="button" id="orden-fecha" class="btn btn-outline-secondary active">Más recientes</button>
+                <button type="button" id="orden-nombre-asc" class="btn btn-outline-secondary">Nombre A-Z</button>
+                <button type="button" id="orden-nombre-desc" class="btn btn-outline-secondary">Nombre Z-A</button>
+            </div>
+        </div>
         <div class="row fw-bold d-none d-md-flex">
             <div class="col">Nombre</div>
             <div class="col">Email</div>
