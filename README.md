@@ -13,10 +13,10 @@ Formulario de registro de personas con validaciones en el cliente y en el servid
 
 ## Archivos
 
-- `index.html`: formulario, listado y paginado.
-- `validaciones.js`: validaciones en el cliente, envío por Ajax, render del listado y botones de paginado.
+- `index.html: formulario, buscador por nombre o correo, listado y paginado.
+- validaciones.js: validaciones en el cliente, envío por Ajax, render del listado, buscador con espera de 300 ms y botones de paginado con el indicador "Página X de Y".
 - `guardar.php`: valida de nuevo en el servidor, revisa duplicados de email y teléfono por separado, e inserta el registro.
-- `listar.php`: devuelve una página de hasta 8 registros, del más reciente al más antiguo.
+- `listar.php: devuelve una página de hasta 8 registros, del más reciente al más antiguo, y filtra por nombre o correo con el parámetro q.
 - `personas.sql`: estructura de la tabla `personas`.
 - `Dockerfile`: imagen de PHP 8.3 con Apache y las extensiones `pdo` y `pdo_mysql`.
 
