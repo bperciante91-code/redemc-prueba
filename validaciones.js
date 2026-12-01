@@ -1,7 +1,11 @@
 const botonAnterior = document.getElementById("anterior");
 const botonSiguiente = document.getElementById("siguiente");
 const indicador = document.getElementById("indicador-pagina");
+const buscador = document.getElementById("buscador");
 let paginaActual = 1;
+let busquedaActual = "";
+let temporizadorBusqueda;
+let numeroPedido = 0;
 
 function ValidarNombre(unNombre) {
   const limpio = unNombre.trim();
@@ -60,11 +64,19 @@ function mostrarAvisoTabla(cuerpo, texto) {
   cuerpo.appendChild(fila);
 }
 
-async function cargarRegistros(pagina) {
+async function cargarRegistros(pagina, texto = busquedaActual) {
   const cuerpo = document.getElementById("cuerpo-registros");
+  busquedaActual = texto;
+  // Cada pedido tiene su número; si llega uno viejo, se descarta
+  const pedido = ++numeroPedido;
   try {
-    const respuesta = await fetch("listar.php?pagina=" + pagina);
+    const respuesta = await fetch(
+      "listar.php?pagina=" + pagina + "&q=" + encodeURIComponent(texto)
+    );
     const datos = await respuesta.json();
+    if (pedido !== numeroPedido) {
+      return;
+    }
     if (!datos.ok) {
       mostrarAvisoTabla(cuerpo, "No se pudieron cargar los registros");
       botonAnterior.disabled = true;
@@ -76,6 +88,10 @@ async function cargarRegistros(pagina) {
     botonAnterior.disabled = datos.pagina <= 1;
     botonSiguiente.disabled = datos.pagina >= datos.totalPaginas;
     indicador.textContent = "Página " + datos.pagina + " de " + datos.totalPaginas;
+    if (datos.registros.length === 0 && datos.q !== "") {
+      mostrarAvisoTabla(cuerpo, "No hay registros que coincidan con la búsqueda");
+      return;
+    }
     cuerpo.textContent = "";
     datos.registros.forEach(function (registro) {
       const fila = document.createElement("div");
@@ -90,6 +106,9 @@ async function cargarRegistros(pagina) {
       cuerpo.appendChild(fila);
     });
   } catch (error) {
+    if (pedido !== numeroPedido) {
+      return;
+    }
     mostrarAvisoTabla(cuerpo, "No se pudieron cargar los registros");
     botonAnterior.disabled = true;
     botonSiguiente.disabled = true;
@@ -143,7 +162,10 @@ formulario.addEventListener("submit", async function (evento) {
       aviso.textContent = "Datos guardados correctamente";
       errores.appendChild(aviso);
       formulario.reset();
-      cargarRegistros(1);
+      // Se vacía el buscador para que el registro nuevo se vea arriba
+      clearTimeout(temporizadorBusqueda);
+      buscador.value = "";
+      cargarRegistros(1, "");
     } else {
       mostrarMensajes(datos.errores);
     }
@@ -157,6 +179,13 @@ botonAnterior.addEventListener("click", function () {
 });
 botonSiguiente.addEventListener("click", function () {
   cargarRegistros(paginaActual + 1);
+});
+
+buscador.addEventListener("input", function () {
+  clearTimeout(temporizadorBusqueda);
+  temporizadorBusqueda = setTimeout(function () {
+    cargarRegistros(1, buscador.value.trim());
+  }, 300);
 });
 
 cargarRegistros(1);

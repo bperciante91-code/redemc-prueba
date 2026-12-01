@@ -8,6 +8,9 @@ if ($pagina < 1) {
     $pagina = 1;
 }
 
+// Texto de búsqueda (opcional), sin espacios sobrantes
+$q = isset($_GET['q']) && is_string($_GET['q']) ? trim($_GET['q']) : '';
+
 // Datos de conexión: en Railway vienen de variables de entorno;
 // si no existen (en Laragon), se usan los valores locales
 $host    = getenv('MYSQLHOST') ?: '127.0.0.1';
@@ -24,8 +27,24 @@ try {
         [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
     );
 
+    // Filtro opcional por nombre o correo
+    $where = '';
+    $parametros = [];
+    if ($q !== '') {
+        // Escapamos \, % y _ para que LIKE busque el texto tal cual
+        $escapado = str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q);
+        $patron = '%' . $escapado . '%';
+        $where = 'WHERE nombre LIKE :q_nombre OR email LIKE :q_email';
+        $parametros = [':q_nombre' => $patron, ':q_email' => $patron];
+    }
+
     // Total de páginas (al menos 1, aunque no haya registros)
-    $total = (int) $pdo->query('SELECT COUNT(*) FROM personas')->fetchColumn();
+    $stmt = $pdo->prepare("SELECT COUNT(*) FROM personas $where");
+    foreach ($parametros as $marcador => $valor) {
+        $stmt->bindValue($marcador, $valor, PDO::PARAM_STR);
+    }
+    $stmt->execute();
+    $total = (int) $stmt->fetchColumn();
     $totalPaginas = max(1, (int) ceil($total / $porPagina));
     if ($pagina > $totalPaginas) {
         $pagina = $totalPaginas;
@@ -34,9 +53,13 @@ try {
 
     // 8 registros de la página pedida, el último guardado primero
     $stmt = $pdo->prepare(
-        'SELECT id, nombre, email, telefono, fecha_insercion FROM personas
-         ORDER BY id DESC LIMIT :limite OFFSET :desplazamiento'
+        "SELECT id, nombre, email, telefono, fecha_insercion FROM personas
+         $where
+         ORDER BY id DESC LIMIT :limite OFFSET :desplazamiento"
     );
+    foreach ($parametros as $marcador => $valor) {
+        $stmt->bindValue($marcador, $valor, PDO::PARAM_STR);
+    }
     $stmt->bindValue(':limite', $porPagina, PDO::PARAM_INT);
     $stmt->bindValue(':desplazamiento', $desplazamiento, PDO::PARAM_INT);
     $stmt->execute();
@@ -46,7 +69,8 @@ try {
         'ok' => true,
         'registros' => $registros,
         'pagina' => $pagina,
-        'totalPaginas' => $totalPaginas
+        'totalPaginas' => $totalPaginas,
+        'q' => $q
     ]);
 
 } catch (PDOException $e) {
