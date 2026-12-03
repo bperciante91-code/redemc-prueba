@@ -1,20 +1,168 @@
-/* Estilos propios de los campos del formulario */
+/* Estilos propios: se cargan después de Bootstrap */
 
+:root {
+  --verde: #0f3b31;
+  --verde-boton: #12805f;
+  --verde-oscuro: #0e6a4f;
+  --gris-texto: #5b6a64;
+  --fondo: #f1f4f2;
+  --linea: #dce3df;
+}
+
+body {
+  background-color: var(--fondo);
+}
+
+/* Franja verde arriba de la página */
+body::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14rem;
+  background-color: var(--verde);
+}
+
+body>.container {
+  position: relative;
+  padding: 1.5rem 1rem 2.5rem;
+}
+
+/* Título sobre la franja */
+body>.container>h1 {
+  margin: 0 0 1.25rem;
+  color: #f4faf7;
+  font-weight: 700;
+}
+
+/* Paneles blancos */
+#formulario,
+#lista-registros {
+  padding: 1.25rem;
+  background-color: #fff;
+  border: 1px solid var(--linea);
+  border-radius: 1rem;
+  box-shadow: 0 1px 3px rgba(15, 59, 49, 0.08);
+  transition: box-shadow 0.5s ease, transform 0.5s ease;
+}
+
+/* Al pasar el cursor, el panel se levanta */
+#formulario:hover,
+#lista-registros:hover {
+  box-shadow: 0 24px 44px -18px rgba(15, 59, 49, 0.55);
+  transform: translateY(-4px);
+}
+
+#formulario {
+  margin-top: 1.5rem;
+}
+
+#lista-registros {
+  padding-bottom: 0;
+}
+
+/* Formulario */
 .form-label {
   font-weight: 600;
 }
 
 .form-control {
   border-radius: 0.5rem;
-  padding: 0.5rem 0.75rem;
+  padding: 0.6rem 0.8rem;
 }
 
 .form-control:focus {
-  /* !important porque border-secondary de Bootstrap también lo usa */
-  border-color: var(--bs-primary) !important;
-  box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.25);
+  border-color: var(--verde-boton);
+  box-shadow: 0 0 0 0.2rem rgba(18, 128, 95, 0.25);
 }
 
 .form-text {
-  color: #868e96;
+  color: var(--gris-texto);
+}
+
+/* Botón Guardar: sin clases de Bootstrap, se arma acá */
+#formulario button[type="submit"] {
+  width: 100%;
+  margin-top: 0.5rem;
+  padding: 0.7rem;
+  color: #fff;
+  font-weight: 600;
+  background-color: var(--verde-boton);
+  border: 0;
+  border-radius: 0.5rem;
+}
+
+#formulario button[type="submit"]:hover {
+  background-color: var(--verde-oscuro);
+}
+
+/* Mensajes de error y de éxito */
+#errores .alert {
+  font-size: 0.95rem;
+}
+
+/* Listado */
+#lista-registros h2 {
+  font-weight: 700;
+}
+
+#lista-registros>.row.fw-bold {
+  color: var(--gris-texto);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--linea);
+}
+
+#cuerpo-registros>.row {
+  align-items: baseline;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--linea);
+}
+
+#cuerpo-registros>.row>div {
+  overflow-wrap: break-word;
+}
+
+#cuerpo-registros>.row> :first-child {
+  font-weight: 600;
+}
+
+#cuerpo-registros>.row> :nth-child(n + 3) {
+  color: var(--gris-texto);
+  font-size: 0.875rem;
+}
+
+/* Paginación */
+#indicador-pagina {
+  font-size: 0.875rem;
+}
+
+/* Celular: cada registro en bloques, sin columnas vacías */
+@media (max-width: 767.98px) {
+  #cuerpo-registros>.row {
+    row-gap: 0.125rem;
+  }
+
+  #cuerpo-registros>.row> :nth-child(n + 3) {
+    width: auto;
+  }
+
+  #cuerpo-registros>.row> :empty {
+    display: none;
+  }
+}
+
+/* Escritorio: formulario a la izquierda, listado a la derecha */
+@media (min-width: 1200px) {
+  body>.container {
+    display: grid;
+    grid-template-columns: 20rem minmax(0, 1fr);
+    column-gap: 1.75rem;
+    align-items: start;
+  }
+
+  body>.container>h1 {
+    grid-column: 1 / -1;
+  }
 }
