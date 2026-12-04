@@ -6,7 +6,6 @@
 - **Claude Code (terminal de VS Code):** para editar `index.html` y `validaciones.js` en el proyecto, revisando cada cambio antes de aceptarlo.
 - **Claude (chat) para el documento de defensa:** para ordenar los argumentos y redactar este archivo.
 
-No usé IA para generar el proyecto completo: escribí y entendí cada parte, y la IA me ayudó a revisar, corregir y explicar.
 
 ## Prompts clave
 
@@ -21,12 +20,14 @@ No usé IA para generar el proyecto completo: escribí y entendí cada parte, y 
 - **Mensaje de duplicado genérico:** la base devolvía un error único para email o teléfono. Lo corregí con una comprobación previa por campo, para indicar cuál de los dos estaba repetido.
 - **Stack:** en una primera etapa se sugirió React para la prueba. Lo descarté porque la consigna pide PHP, jQuery o JavaScript, Bootstrap y MySQL, y mantuve el stack pedido.
 - Cambio fuera del plan: Claude Code propuso agregar espaciado al contenedor que no estaba en el plan. Lo revertí antes de seguir.
-- Mensajes duplicados: al editar mostrarMensajes, la IA dejó un <p> por mensaje además de la alerta, y cada error aparecía dos veces. Lo corregí y verifiqué con Select-String que quedara un solo createElement("p"), el del aviso de éxito que luego se reemplazó.
 
 ## Algo que aprendí
+1 Laragon es un paquete que instala todo lo necesario para desarrollar localmente: Apache, que es el servidor web y atiende las conexiones por el puerto 80 para que pueda abrir el proyecto en el navegador con localhost; PHP, que ejecuta el código del servidor; y MySQL, que es la base de datos donde guardo los registros.
 
-No conocía PHP cuando empecé la prueba. Tuve que aprender el lenguaje, un entorno local completo (Laragon, con Apache, PHP y MySQL) y una plataforma de deploy (Railway) casi al mismo tiempo, en pocos días.
+1.1 Laragon me permite tener el entorno ya configurado en mi computadora, para que el proceso se dé en local sin instalar cada pieza por separado. Con Laragon levanto Apache, que escucha en el puerto 80 y sirve los archivos de la carpeta www, y MySQL, que escucha en el puerto 3306. Cuando abro localhost/RedEMCPruebaDesarrollo/index.html en el navegador, Apache devuelve la página. Luego el JavaScript pide listar.php también por el puerto 80. Apache le pasa ese pedido a PHP, que se conecta a MySQL por el puerto 3306, ejecuta el SELECT sobre la tabla personas y recibe las filas. PHP las convierte en JSON y se las devuelve a Apache, que las envía de vuelta al navegador, donde el JavaScript las muestra en la lista.
 
-El mayor aprendizaje fue entender cómo se conectan esas piezas. En local, Laragon sirve los archivos desde `www` y PHP se conecta a MySQL con datos fijos. En Railway, eso cambia: el código tiene que correr dentro de un contenedor, las credenciales llegan por variables de entorno y el dominio público tiene que apuntar al puerto correcto. Entender esa diferencia me permitió diagnosticar el deploy sin perder tiempo en cambios al azar.
+1.2 Lo que cambia para que la aplicación funcione en Railway es dónde corre y de dónde saca sus datos. Primero hago git commit y git push a la rama main del repositorio en GitHub. Railway detecta ese cambio y construye una imagen de Docker a partir del Dockerfile. Con la configuración de Docker se establece el entorno en el que corren Apache y PHP: Apache atiende los pedidos en el puerto 80 y PHP queda preparado para conectarse al servidor MySQL. La conexión en sí se define después, con las variables de entorno de cada servicio. Con esa imagen Railway levanta un contenedor donde Apache escucha en el puerto 80, igual que en Laragon. El dominio público que genera Railway apunta a ese puerto, así que el navegador pide index.html y listar.php al dominio en lugar de a localhost. El código PHP no cambia entre local y producción: toma el host, el puerto, el usuario, la contraseña y el nombre de la base desde variables de entorno. Al agregar el servicio MySQL, Railway crea esas variables solas (MYSQLHOST, MYSQLPORT, MYSQLUSER, MYSQLPASSWORD, MYSQLDATABASE) con una contraseña generada al azar, y yo no las elegí. Para que la aplicación las use, en la pestaña Variables del servicio PHP hay que referenciarlas con la sintaxis ${{MySQL.MYSQLHOST}} y las demás equivalentes, así el valor se copia desde la base sin escribirlo a mano. Por último, la base de Railway es una base separada de la local: la tabla personas tiene que crearse ahí con el mismo CREATE TABLE que usé en Laragon.
 
-También aprendí a no depender de la IA para entender el código: cada cambio que aceptaba tenía que poder explicarlo, porque la defensa es mía.
+2 No conocía PHP cuando empecé la prueba. Tuve que aprender el lenguaje con un entorno local completo (Laragon, con Apache, PHP y MySQL) y una plataforma de deploy (Railway). Esta curva de aprendizaje fue el desafío más grande porque tuve que equilibrar el alcance, el tiempo y los recursos del proyecto.
+
+
